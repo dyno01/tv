@@ -1,0 +1,26 @@
+workflows:
+  lumora-android:
+    name: Lumora TV + Mobile debug APKs
+    max_build_duration: 45
+    environment:
+      java: 17
+    cache:
+      cache_paths:
+        - ~/.gradle/caches
+        - ~/.gradle/wrapper
+    scripts:
+      - name: Prepare Android SDK and Gradle
+        script: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          printf 'sdk.dir=%s\n' "$SDK" > local.properties
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          curl -fL --retry 3 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/lumora-gradle.zip
+          unzip -qo /tmp/lumora-gradle.zip -d /tmp/lumora-tools
+      - name: Build and validate both apps
+        script: |
+          /tmp/lumora-tools/gradle-8.9/bin/gradle :core:testDebugUnitTest :tv:assembleDebug :mobile:assembleDebug --stacktrace
+    artifacts:
+      - tv/build/outputs/apk/debug/*.apk
+      - mobile/build/outputs/apk/debug/*.apk
+      - core/build/test-results/testDebugUnitTest/*.xml
